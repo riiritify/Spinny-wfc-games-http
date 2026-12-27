@@ -1,0 +1,214 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>minesweper</title>
+</head>
+<body>
+
+<center>
+  <h3>MINESWEEPER</h3>
+  <p>
+    Mode: <b id="modeLabel">DIG</b> |
+    Mines Left: <b id="mineCount">10</b> |
+    Status: <b id="statusText">Playing</b>
+  </p>
+  <p>
+    <input type="button" value="Switch Dig / Flag" onclick="toggleMode()">
+    <input type="button" value="New Game" onclick="initGame()">
+  </p>
+
+  <div id="boardContainer"></div>
+
+  <p><small>i was bored okey :(</small></p>
+</center>
+
+<script type="text/javascript">
+var ROWS = 8;
+var COLS = 8;
+var MINES = 10;
+
+var board = [];
+var gameOver = false;
+var flagMode = false;
+var flagsPlaced = 0;
+
+function toggleMode() {
+  flagMode = !flagMode;
+  var label = document.getElementById("modeLabel");
+  label.innerHTML = flagMode ? "FLAG (F)" : "DIG";
+}
+
+function initGame() {
+  board = [];
+  gameOver = false;
+  flagMode = false;
+  flagsPlaced = 0;
+
+  document.getElementById("modeLabel").innerHTML = "DIG";
+  document.getElementById("mineCount").innerHTML = MINES;
+  document.getElementById("statusText").innerHTML = "Playing";
+
+  var r, c;
+  for (r = 0; r < ROWS; r++) {
+    board[r] = [];
+    for (c = 0; c < COLS; c++) {
+      board[r][c] = {
+        mine: false,
+        open: false,
+        flag: false,
+        count: 0
+      };
+    }
+  }
+
+  var placed = 0;
+  while (placed < MINES) {
+    var rr = Math.floor(Math.random() * ROWS);
+    var cc = Math.floor(Math.random() * COLS);
+    if (!board[rr][cc].mine) {
+      board[rr][cc].mine = true;
+      placed++;
+    }
+  }
+
+  for (r = 0; r < ROWS; r++) {
+    for (c = 0; c < COLS; c++) {
+      if (!board[r][c].mine) {
+        board[r][c].count = countAdjacentMines(r, c);
+      }
+    }
+  }
+
+  renderBoard();
+}
+
+function countAdjacentMines(r, c) {
+  var total = 0;
+  var dr, dc, nr, nc;
+  for (dr = -1; dr <= 1; dr++) {
+    for (dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      nr = r + dr;
+      nc = c + dc;
+      if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+        if (board[nr][nc].mine) {
+          total++;
+        }
+      }
+    }
+  }
+  return total;
+}
+
+function renderBoard() {
+  var html = '<table border="1" cellpadding="6" cellspacing="0">';
+  var r, c, cell, label;
+
+  for (r = 0; r < ROWS; r++) {
+    html += '<tr>';
+    for (c = 0; c < COLS; c++) {
+      cell = board[r][c];
+      html += '<td align="center" width="20" height="20">';
+
+      if (cell.open) {
+        if (cell.mine) {
+          html += '<b>*</b>';
+        } else if (cell.count > 0) {
+          html += '<b>' + cell.count + '</b>';
+        } else {
+          html += '&nbsp;';
+        }
+      } else {
+        label = cell.flag ? 'F' : '?';
+        html += '<input type="button" value="' + label + '" onclick="cellClick(' + r + ',' + c + ')">';
+      }
+
+      html += '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+
+  document.getElementById("boardContainer").innerHTML = html;
+}
+
+function cellClick(r, c) {
+  if (gameOver) return;
+  var cell = board[r][c];
+  if (cell.open) return;
+
+  if (flagMode) {
+    cell.flag = !cell.flag;
+    flagsPlaced += cell.flag ? 1 : -1;
+    document.getElementById("mineCount").innerHTML = MINES - flagsPlaced;
+    renderBoard();
+    return;
+  }
+
+  if (cell.flag) return;
+
+  if (cell.mine) {
+    gameOver = true;
+    revealAllMines();
+    document.getElementById("statusText").innerHTML = "BOOM! Game Over";
+    renderBoard();
+    return;
+  }
+
+  floodOpen(r, c);
+  checkWin();
+  renderBoard();
+}
+
+function floodOpen(r, c) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+  var cell = board[r][c];
+  if (cell.open || cell.flag || cell.mine) return;
+
+  cell.open = true;
+
+  if (cell.count === 0) {
+    var dr, dc;
+    for (dr = -1; dr <= 1; dr++) {
+      for (dc = -1; dc <= 1; dc++) {
+        if (dr !== 0 || dc !== 0) {
+          floodOpen(r + dr, c + dc);
+        }
+      }
+    }
+  }
+}
+
+function revealAllMines() {
+  var r, c;
+  for (r = 0; r < ROWS; r++) {
+    for (c = 0; c < COLS; c++) {
+      if (board[r][c].mine) {
+        board[r][c].open = true;
+      }
+    }
+  }
+}
+
+function checkWin() {
+  var r, c;
+  var unopenedSafe = 0;
+  for (r = 0; r < ROWS; r++) {
+    for (c = 0; c < COLS; c++) {
+      if (!board[r][c].mine && !board[r][c].open) {
+        unopenedSafe++;
+      }
+    }
+  }
+  if (unopenedSafe === 0) {
+    gameOver = true;
+    document.getElementById("statusText").innerHTML = "YOU WIN!";
+  }
+}
+
+initGame();
+</script>
+
+</body>
+</html>
